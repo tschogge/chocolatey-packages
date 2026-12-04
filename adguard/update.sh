@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 #
-# update.sh – aktualisiert das AdGuard-Chocolatey-Package:
-#   1. Holt die neueste AdGuard-for-Windows-Version + Release Notes von GitHub
-#      (AdguardTeam/AdguardForWindows, Release-Channel)
-#   2. Lädt die MSI-Installationsdateien und berechnet die SHA256-Checksummen
-#   3. Erstellt einen neuen Branch, trägt Version + Release Notes in die .nuspec
-#      ein und aktualisiert die Checksummen in tools/chocolateyinstall.ps1
+# update.sh – aktualisiert das AdGuard-Chocolatey-Package, aber NUR wenn die
+# neueste AdGuard-for-Windows-Version auf GitHub (AdguardTeam/AdguardForWindows,
+# Release-Channel) nicht mit der Version im nuspec übereinstimmt:
+#   1. Holt die neueste Version von GitHub und vergleicht sie mit der nuspec
+#   2. Bei Mismatch: Release Notes holen, MSIs laden, SHA256-Checksummen berechnen
+#   3. Neuen Branch erstellen, Version + Release Notes in die .nuspec eintragen,
+#      Checksummen in tools/chocolateyinstall.ps1 aktualisieren
 #   4. Committet die Änderungen
 #
 # Aufruf:    ./update.sh
@@ -28,7 +29,7 @@ done
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
 
-# --- 1. Neueste Version + Release Notes von GitHub --------------------------
+# --- 1. Neueste Version von GitHub -------------------------------------------
 echo "Hole neueste Release-Informationen von GitHub ($GH_REPO) ..."
 RELEASE_JSON="$(curl -fsSL --max-time 30 "$GH_API")" || { echo "Fehler: GitHub-API nicht erreichbar." >&2; exit 1; }
 
@@ -36,6 +37,22 @@ NEW_VERSION="$(printf '%s' "$RELEASE_JSON" | grep -oE '"tag_name": *"[^"]+"' | h
 [[ -n "$NEW_VERSION" ]] || { echo "Fehler: Version konnte nicht aus der API-Antwort gelesen werden." >&2; exit 1; }
 echo "Neue AdGuard-Version: $NEW_VERSION"
 
+# --- 2. Paket-Version im nuspec (committeter Stand) ---------------------------
+PREFIX="$(git -C "$SCRIPT_DIR" rev-parse --show-prefix)"
+NUSPEC_REL="${PREFIX}adguard.nuspec"
+PS1_REL="${PREFIX}tools/chocolateyinstall.ps1"
+CURRENT_VERSION="$(git -C "$REPO_ROOT" show "HEAD:$NUSPEC_REL" | sed -n 's/.*<version>\([^<]*\)<\/version>.*/\1/p' | head -n1 | tr -d '\r')"
+echo "Paket-Version im nuspec (HEAD): $CURRENT_VERSION"
+
+# --- 3. Nur bei Versions-Mismatch wird etwas gemacht ---------------------------
+if [[ "$NEW_VERSION" == "$CURRENT_VERSION" ]]; then
+  echo
+  echo "Alles aktuell: nuspec ist bereits $CURRENT_VERSION – nichts zu tun."
+  exit 0
+fi
+echo "Versions-Mismatch: $CURRENT_VERSION -> $NEW_VERSION, starte Update ..."
+
+# --- 4. Release Notes von GitHub holen ----------------------------------------
 if command -v python3 >/dev/null 2>&1; then
   printf '%s' "$RELEASE_JSON" | python3 -c "
 import sys, json
@@ -48,25 +65,15 @@ fi
 # XML-Escaping für die nuspec
 sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' "$WORKDIR/notes.md" > "$WORKDIR/notes.xml"
 
-# --- 2. Alte Werte aus dem committeten Stand (HEAD) lesen --------------------
-PREFIX="$(git -C "$SCRIPT_DIR" rev-parse --show-prefix)"
-NUSPEC_REL="${PREFIX}adguard.nuspec"
-PS1_REL="${PREFIX}tools/chocolateyinstall.ps1"
-
+# --- 5. Download-URLs aus der ps1-Datei (HEAD) --------------------------------
 get_var() {
   tr -d '\r' | sed -n "s/^[$]${1}[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" | head -n 1
 }
 PS1_HEAD="$(git -C "$REPO_ROOT" show "HEAD:$PS1_REL")"
 url32="$(printf '%s' "$PS1_HEAD" | get_var url32)"
 url64="$(printf '%s' "$PS1_HEAD" | get_var url64)"
-old_sum32="$(printf '%s' "$PS1_HEAD" | get_var checksum32)"
-old_sum64="$(printf '%s' "$PS1_HEAD" | get_var checksum64)"
 
-# --- 3. Aktuelle Paket-Version aus der nuspec (HEAD) --------------------------
-CURRENT_VERSION="$(git -C "$REPO_ROOT" show "HEAD:$NUSPEC_REL" | sed -n 's/.*<version>\([^<]*\)<\/version>.*/\1/p' | head -n1 | tr -d '\r')"
-echo "Paket-Version im nuspec (HEAD): $CURRENT_VERSION"
-
-# --- 4. MSIs laden und SHA256 berechnen --------------------------------------
+# --- 6. MSIs laden und SHA256 berechnen ----------------------------------------
 hash_of() {
   local url="$1" file="$2"
   echo "lade $url ..." >&2
@@ -78,14 +85,7 @@ SUM64="$(hash_of "$url64" "$WORKDIR/setup64.msi")" || { echo "Fehler: Download 6
 echo "SHA256 32-bit: $SUM32"
 echo "SHA256 64-bit: $SUM64"
 
-# --- 5. Prüfen, ob überhaupt ein Update nötig ist ----------------------------
-if [[ "$NEW_VERSION" == "$CURRENT_VERSION" && "${SUM32^^}" == "${old_sum32^^}" && "${SUM64^^}" == "${old_sum64^^}" ]]; then
-  echo
-  echo "Alles aktuell: Version $CURRENT_VERSION, Checksummen stimmen."
-  exit 0
-fi
-
-# --- 6. Neuen Branch erstellen ------------------------------------------------
+# --- 7. Neuen Branch erstellen ------------------------------------------------
 BRANCH="update-adguard-$NEW_VERSION"
 if git -C "$REPO_ROOT" checkout -b "$BRANCH" 2>/dev/null; then
   echo "Neuen Branch erstellt: $BRANCH"
@@ -94,7 +94,7 @@ else
   echo "Branch $BRANCH existiert bereits, wechsle darauf."
 fi
 
-# --- 7. nuspec: Version + Release Notes eintragen ----------------------------
+# --- 8. nuspec: Version + Release Notes eintragen ----------------------------
 sed -i -E "s|(<version>)[^<]*(</version>)|\1$NEW_VERSION\2|" "$NUSPEC"
 awk -v notes="$WORKDIR/notes.xml" '
   /__REPLACE_OR_REMOVE__/ {
@@ -107,16 +107,16 @@ awk -v notes="$WORKDIR/notes.xml" '
   { print }
 ' "$NUSPEC" > "$NUSPEC.tmp" && mv "$NUSPEC.tmp" "$NUSPEC"
 
-# --- 8. ps1: Checksummen aktualisieren ---------------------------------------
+# --- 9. ps1: Checksummen aktualisieren ---------------------------------------
 sed -i -E "s|^([$]checksum32[[:space:]]*=[[:space:]]*')[0-9a-fA-F]{64}'|\1${SUM32^^}'|" "$PS1"
 sed -i -E "s|^([$]checksum64[[:space:]]*=[[:space:]]*')[0-9a-fA-F]{64}'|\1${SUM64^^}'|" "$PS1"
 
-# --- 9. Änderungen verifizieren ----------------------------------------------
+# --- 10. Änderungen verifizieren ---------------------------------------------
 grep -q "<version>$NEW_VERSION</version>" "$NUSPEC" || { echo "Fehler: Version wurde nicht in die nuspec geschrieben." >&2; exit 1; }
 grep -qi "$SUM32" "$PS1" || { echo "Fehler: 32-bit-Checksumme wurde nicht in die ps1 geschrieben." >&2; exit 1; }
 grep -qi "$SUM64" "$PS1" || { echo "Fehler: 64-bit-Checksumme wurde nicht in die ps1 geschrieben." >&2; exit 1; }
 
-# --- 10. Commit ----------------------------------------------------------------
+# --- 11. Commit ----------------------------------------------------------------
 git -C "$REPO_ROOT" add "$NUSPEC" "$PS1"
 git -C "$REPO_ROOT" commit -m "Update adguard to $NEW_VERSION
 
