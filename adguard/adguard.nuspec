@@ -11,7 +11,7 @@ enclosed in quotation marks, you should use an editor that supports UTF-8, not t
     <!-- Note that unstable versions like 0.0.1 can be considered a released version, but it's
     possible that one can release a 0.0.1-beta before you release a 0.0.1 version. If the version
     number is final, that is considered a released version and not a prerelease. -->
-    <version>8.0.4</version>
+    <version>8.0.5</version>
     <packageSourceUrl>https://github.com/tschogge/chocolatey-packages/tree/main/adguard</packageSourceUrl>
     <!-- owners is a poor name for maintainers of the package. It sticks around by this name for
     compatibility reasons. It basically means you. -->
@@ -45,7 +45,24 @@ enclosed in quotation marks, you should use an editor that supports UTF-8, not t
       # Pro plan
       There is a free version available, but you can update to the Pro plan on the website.
     </description>
-    <!-- <releaseNotes>__REPLACE_OR_REMOVE__MarkDown_Okay</releaseNotes> -->
+    <releaseNotes>
+      &gt; **Disclaimer** AdGuard for Windows is not an open-source project. We use Github as an open bug tracker for users to see what developers are working on.
+      
+      This update is pretty low-key: just a couple of tweaks under the hood to keep the app performing well.
+      
+      ## Changelog
+      
+      ### CoreLibs (Filtering engine)
+      * Updated CoreLibs to v1.23.5 [#6366](https://github.com/AdguardTeam/AdguardForWindows/issues/6366)
+      
+      **AdGuard for Windows direct download links:**  
+      
+      ​[Release channel](https://agrd.io/windows)
+      
+      [Beta channel](https://agrd.io/windows_beta)
+      
+      [Nightly channel](https://agrd.io/windows_nightly)
+    </releaseNotes>
     <!-- =============================== -->
 
     <!-- Specifying dependencies and version ranges?
