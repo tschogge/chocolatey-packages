@@ -7,15 +7,23 @@ fi
 
 # Packages with support for auto update
 packages=("adguard" "mistral-vibe")
+failed=()
 
 # Update all packages
 echo "Checking supported auto update Packages"
 for pkg in "${packages[@]}"; do
     echo "=== $pkg ==="
-    (
-        cd "$CHOCO_PACKAGES_DIR/$pkg" || exit 1
-        bash update.sh
-    )
+    if (cd "$CHOCO_PACKAGES_DIR/$pkg" && bash update.sh); then
+        echo "$pkg: OK"
+    else
+        echo "$pkg: FAILED"
+        failed+=("$pkg")
+    fi
 done
 
-echo "All packages checked"
+if [ ${#failed[@]} -gt 0 ]; then
+    echo "Failed packages: ${failed[*]}"
+    exit 1
+else
+    echo "All packages scanned"
+fi
