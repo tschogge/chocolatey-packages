@@ -1,9 +1,8 @@
-name: AdGuard Pipeline (auto-update, pack & push)
+name: AdGuard pack & push
 
+# Das Update selbst macht update.sh auf dem Server (Cron) -> Branch + PR.
+# Diese Pipeline packt im PR nur das Package und pusht es.
 on:
-  schedule:
-    - cron: "0 6 * * *" # täglich 06:00 UTC
-  workflow_dispatch:
   pull_request:
     paths:
       - "adguard/**"
@@ -11,26 +10,10 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
-  # 1) Täglich/manuell auf main: update.sh ausführen -> bei neuer AdGuard-Version
-  #    Branch + Commit + Push + PR automatisch
-  auto-update:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: update.sh ausführen
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash adguard/update.sh
-
-  # 2) Im PR: Package packen, nupkg committen/pushen und zu Chocolatey pushen
+  # Im PR: Package packen, nupkg committen/pushen und zu Chocolatey pushen
   pack-and-push:
-    if: github.event_name == 'pull_request'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
