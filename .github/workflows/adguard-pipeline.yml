@@ -1,0 +1,72 @@
+name: AdGuard Pipeline (auto-update, pack & push)
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # täglich 06:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "adguard/**"
+      - ".github/workflows/adguard-pipeline.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  # 1) Täglich/manuell auf main: update.sh ausführen -> bei neuer AdGuard-Version
+  #    Branch + Commit + Push + PR automatisch
+  auto-update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: update.sh ausführen
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash adguard/update.sh
+
+  # 2) Im PR: Package packen, nupkg committen/pushen und zu Chocolatey pushen
+  pack-and-push:
+    if: github.event_name == 'pull_request'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Version aus nuspec lesen
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = Get-Content adguard/adguard.nuspec -Raw
+          if ($raw -match '<version>([^<]+)</version>') { $v = $matches[1].Trim() } else { Write-Error "Version nicht gefunden"; exit 1 }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Package-Version: $v"
+
+      - name: Package packen (choco pack)
+        run: choco pack adguard/adguard.nuspec --outputdirectory artifacts
+
+      - name: nupkg als Build-Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: adguard-${{ steps.ver.outputs.version }}
+          path: artifacts/adguard.${{ steps.ver.outputs.version }}.nupkg
+
+      - name: nupkg ins Repo committen und in den PR-Branch pushen
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "adguard/adguard.${{ steps.ver.outputs.version }}.nupkg"
+          git commit -m "pack adguard ${{ steps.ver.outputs.version }} [skip ci]" || echo "nichts Neues zu committen"
+          git push
+
+      - name: zu Chocolatey pushen (push.chocolatey.org)
+        if: ${{ secrets.CHOCOLATEY_API_KEY != '' }}
+        shell: pwsh
+        run: |
+          choco apikey add -k "${{ secrets.CHOCOLATEY_API_KEY }}" -s https://push.chocolatey.org/
+          choco push "artifacts/adguard.${{ steps.ver.outputs.version }}.nupkg" -s https://push.chocolatey.org/
