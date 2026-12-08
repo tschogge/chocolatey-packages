@@ -51,5 +51,5 @@ jobs:
         if: ${{ secrets.CHOCOLATEY_API_KEY != '' }}
         shell: pwsh
         run: |
-          choco apikey add -k "${{ secrets.CHOCOLATEY_API_KEY }}" -s https://push.chocolatey.org/
-          choco push "artifacts/adguard.${{ steps.ver.outputs.version }}.nupkg" -s https://push.chocolatey.org/
+          choco apikey add -k "${{ secrets.CHOCOLATEY_API_KEY }}" -s https://community.chocolatey.org/
+          choco push "artifacts/adguard.${{ steps.ver.outputs.version }}.nupkg" -s https://community.chocolatey.org/
