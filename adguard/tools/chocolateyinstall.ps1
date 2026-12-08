@@ -1,9 +1,9 @@
 ﻿$ErrorActionPreference = 'Stop'
 $toolsDir   = "$(Split-Path -parent $MyInvocation.MyCommand.Definition)"
 $url64 = 'https://static.adguard.com/windows/setup64.msi'
-$checksum64 = 'D168697C36B3DF7273113C4C19E37D4801A1642AD224329164EBB7DDBBDA8247'
+$checksum64 = 'F6255D67C7DC11601C5AC2796B776F3F314D6389C116DC79F6A66FA09CDDDC20'
 $url32 = 'https://static.adguard.com/windows/setup86.msi'
-$checksum32 = '8B2BD279586B4DF0F6448F7DD1C030E18E7C2BCD980E185AF6A2875E5B729A25'
+$checksum32 = '0B4F764DF84325BC384FE999F1DF81F293EA93E111233F35C930C7BC2A75F3B6'
 
 $packageArgs = @{
   packageName   = $env:ChocolateyPackageName

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Test your packages in a test environment:
-https://github.com/chocolatey/chocolatey-test-environment -->
 
 <!-- Do not remove this test for UTF-8: if “Ω” doesn’t appear as greek uppercase omega letter
 enclosed in quotation marks, you should use an editor that supports UTF-8, not this one. -->
@@ -8,16 +6,10 @@ enclosed in quotation marks, you should use an editor that supports UTF-8, not t
   <metadata>
     <!-- == PACKAGE SPECIFIC SECTION == -->
     <id>adguard</id>
-    <!-- Note that unstable versions like 0.0.1 can be considered a released version, but it's
-    possible that one can release a 0.0.1-beta before you release a 0.0.1 version. If the version
-    number is final, that is considered a released version and not a prerelease. -->
-    <version>8.0.4</version>
+    <version>8.0.5</version>
     <packageSourceUrl>https://github.com/tschogge/chocolatey-packages/tree/main/adguard</packageSourceUrl>
-    <!-- owners is a poor name for maintainers of the package. It sticks around by this name for
-    compatibility reasons. It basically means you. -->
     <owners>Tschogge</owners>
     <!-- ============================== -->
-
     <!-- == SOFTWARE SPECIFIC SECTION == -->
     <!-- This section is about the software itself -->
     <title>Adguard</title>
@@ -26,7 +18,6 @@ enclosed in quotation marks, you should use an editor that supports UTF-8, not t
     <projectUrl>https://adguard.com</projectUrl>
     <iconUrl>https://cdn.adguardcdn.com/website/adguard.com/media-kits/logos/logo_adguard_shield.png?nc=1</iconUrl>
     <copyright>2009-2026 Adguard Software Ltd.</copyright>
-    <!-- If there is a license Url available, it is required for the community feed -->
     <licenseUrl>https://adguard.com/en/license.html</licenseUrl>
     <requireLicenseAcceptance>true</requireLicenseAcceptance>
     <docsUrl>https://adguard.com/kb/de/</docsUrl>
@@ -45,28 +36,24 @@ enclosed in quotation marks, you should use an editor that supports UTF-8, not t
       # Pro plan
       There is a free version available, but you can update to the Pro plan on the website.
     </description>
-    <!-- <releaseNotes>__REPLACE_OR_REMOVE__MarkDown_Okay</releaseNotes> -->
-    <!-- =============================== -->
-
-    <!-- Specifying dependencies and version ranges?
-    https://docs.nuget.org/create/versioning#specifying-version-ranges-in-.nuspec-files -->
-    <!--<dependencies>
-      <dependency id="" version="__MINIMUM_VERSION__" />
-      <dependency id="" version="[__EXACT_VERSION__]" />
-      <dependency id="" version="[_MIN_VERSION_INCLUSIVE, MAX_VERSION_INCLUSIVE]" />
-      <dependency id="" version="[_MIN_VERSION_INCLUSIVE, MAX_VERSION_EXCLUSIVE)" />
-      <dependency id="" />
-      <dependency id="chocolatey-core.extension" version="1.1.0" />
-    </dependencies>-->
-    <!-- chocolatey-core.extension -
-    https://community.chocolatey.org/packages/chocolatey-core.extension -->
-
-    <!--<provides>NOT
-    YET IMPLEMENTED</provides>-->
-    <!--<conflicts>NOT
-    YET IMPLEMENTED</conflicts>-->
-    <!--<replaces>NOT
-    YET IMPLEMENTED</replaces>-->
+    <releaseNotes>
+      &gt; **Disclaimer** AdGuard for Windows is not an open-source project. We use Github as an open bug tracker for users to see what developers are working on.
+      
+      This update is pretty low-key: just a couple of tweaks under the hood to keep the app performing well.
+      
+      ## Changelog
+      
+      ### CoreLibs (Filtering engine)
+      * Updated CoreLibs to v1.23.5 [#6366](https://github.com/AdguardTeam/AdguardForWindows/issues/6366)
+      
+      **AdGuard for Windows direct download links:**  
+      
+      [Release channel](https://agrd.io/windows)
+      
+      [Beta channel](https://agrd.io/windows_beta)
+      
+      [Nightly channel](https://agrd.io/windows_nightly)
+    </releaseNotes>
   </metadata>
   <files>
     <!-- this section controls what actually gets packaged into the Chocolatey package -->

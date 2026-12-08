@@ -1,0 +1,55 @@
+name: AdGuard pack & push
+
+# Das Update selbst macht update.sh auf dem Server (Cron) -> Branch + PR.
+# Diese Pipeline packt im PR nur das Package und pusht es.
+on:
+  pull_request:
+    paths:
+      - "adguard/**"
+      - ".github/workflows/adguard-pipeline.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  # Im PR: Package packen, nupkg committen/pushen und zu Chocolatey pushen
+  pack-and-push:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Version aus nuspec lesen
+        id: ver
+        shell: pwsh
+        run: |
+          $raw = Get-Content adguard/adguard.nuspec -Raw
+          if ($raw -match '<version>([^<]+)</version>') { $v = $matches[1].Trim() } else { Write-Error "Version nicht gefunden"; exit 1 }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Package-Version: $v"
+
+      - name: Package packen (choco pack)
+        run: choco pack adguard/adguard.nuspec --outputdirectory artifacts
+
+      - name: nupkg als Build-Artefakt hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: adguard-${{ steps.ver.outputs.version }}
+          path: artifacts/adguard.${{ steps.ver.outputs.version }}.nupkg
+
+      - name: nupkg ins Repo committen und in den PR-Branch pushen
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "adguard/adguard.${{ steps.ver.outputs.version }}.nupkg"
+          git commit -m "pack adguard ${{ steps.ver.outputs.version }} [skip ci]" || echo "nichts Neues zu committen"
+          git push
+
+      - name: zu Chocolatey pushen (push.chocolatey.org)
+        if: ${{ secrets.CHOCOLATEY_API_KEY != '' }}
+        shell: pwsh
+        run: |
+          choco apikey add -k "${{ secrets.CHOCOLATEY_API_KEY }}" -s https://community.chocolatey.org/
+          choco push "artifacts/adguard.${{ steps.ver.outputs.version }}.nupkg" -s https://community.chocolatey.org/
