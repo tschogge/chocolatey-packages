@@ -4,7 +4,7 @@
   <metadata>
     <!-- == PACKAGE SPECIFIC SECTION == -->
     <id>vibe-desktop</id>
-    <version>1.1.0</version>
+    <version>1.12.0</version>
     <!-- <packageSourceUrl>Where is this Chocolatey package located (think GitHub)? packageSourceUrl is highly recommended for the community feed</packageSourceUrl>-->
     <owners>Tschogge</owners>
     <!-- ============================== -->
@@ -28,23 +28,34 @@
     <summary>Your AI agent for long-horizon tasks, fluent in your knowledge and tools.</summary>
     <description>
     # Vibe Desktop
+
     Mistral Vibe Desktop is the official standalone desktop application for Mistral AI's conversational assistant. It installs the native Windows desktop client, providing direct access to Mistral's AI models for chat, writing, and coding assistance.
 
     ## Brief Vibe and move on.
+
     Think through, draft, and deliver finished work you can trust from a single conversation. Describe the outcome you need and Vibe gets you there.
 
     ## Ship code before the standup.
+
     Vibe writes, tests, and deploys across your codebase, while your developers stay on architecture and business logic.
 
     ## Automate what repeats.
+
     Build and deploy AI agents that route, resolve, and complete work across your systems. Grounded in the knowledge and tools your teams already use.
     
     ## Intelligence you own, not rent.
+
     Customize every layer: models fine-tuned on your data, agents that sharpen with use, and full data residency in any cloud or datacenter. Your intelligence stays yours.
 
     **Note:** Using Mistral Vibe Desktop requires a Mistral account. A free tier is available, alongside paid subscription plans for higher usage limits and advanced models.
     </description>
-    <!-- <releaseNotes>__REPLACE_OR_REMOVE__MarkDown_Okay</releaseNotes> -->
+    <releaseNotes>
+    # What's New in 1.12.0
+    - 🐧 Linux: Vibe Desktop updates again after 1.9.0 and brings everything from 1.10.0. The Debian package installs as vibe and upgrades 1.9.0 in place, one menu entry, the tray icon opens Vibe on a left click, voice dictation works again on X11, and Show App and lechat:// links raise the window on Wayland
+    - 🎯 A local Code /goal shows its estimated cost next to its tokens and can stop at a cost budget in US dollars. Only models with prices set in config.toml have a cost
+    - ⌨️ Tab shortcuts work while the Browser panel or a text field has focus, and macOS adds Cmd+Shift+] and Cmd+Shift+[ to switch tabs
+    - 🛠️ Fixes: Each local Code session can only reach its own attachments, not other sessions'. Windows: a bash.exe, pwsh.exe or git.exe inside the project folder is no longer used as the shell or Git. Smart approve asks before a file edit changes toolchain config that runs code, such as .npmrc or .cargo/config.toml. Code keeps the new account's first answer for offline use after an account switch. A local Code turn no longer hangs until the timeout when the model waits with nothing running
+  </releaseNotes>
     <!-- =============================== -->
 
     <!-- Specifying dependencies and version ranges? https://docs.nuget.org/create/versioning#specifying-version-ranges-in-.nuspec-files -->
