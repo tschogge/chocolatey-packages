@@ -6,7 +6,7 @@ if [ -z "$CHOCO_PACKAGES_DIR" ]; then
 fi
 
 # Packages with support for auto update
-packages=("adguard" "mistral-vibe")
+packages=("adguard" "vibe-desktop")
 failed=()
 
 # Update all packages
